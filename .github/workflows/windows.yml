@@ -32,7 +32,7 @@ jobs:
       - name: Build and check extracted files
         run: |
           bash pack.sh
-          exe=Talha_Streaming_Hub_PC_1.2.6_Setup.exe
+          exe=Talha_Streaming_Hub_PC_1.2.7_Setup.exe
           7z x -y -obuild/verify "$exe"
           (cd build/verify && sha256sum -c ../../payload.sha256)
           sha256sum "$exe" | tee SHA256SUMS.txt
@@ -40,7 +40,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          exe=Talha_Streaming_Hub_PC_1.2.6_Setup.exe
-          gh release create v1.2.6 "$exe" SHA256SUMS.txt --target "$GITHUB_SHA" --title "Talha Streaming Hub PC v1.2.6" --notes "Windows 10/11 x64. Download the Setup.exe asset. Unsigned build. Internet required. Windows installation and live playback remain untested." --latest
-          gh release download v1.2.6 -p "$exe" -D build/download
+          exe=Talha_Streaming_Hub_PC_1.2.7_Setup.exe
+          gh release create v1.2.7 "$exe" SHA256SUMS.txt --target "$GITHUB_SHA" --title "Talha Streaming Hub PC v1.2.7" --notes "Branded loading during language and quality switches, always-on 3D, animated tabs and poster effects. Close the previous version before running Setup. Windows 10/11 x64. Download the Setup.exe asset. Unsigned build. Internet required. Windows installation and live playback remain untested." --latest
+          gh release download v1.2.7 -p "$exe" -D build/download
           cmp "$exe" "build/download/$exe"
