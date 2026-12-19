@@ -1,0 +1,46 @@
+name: Publish Windows x64
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/windows.yml', 'windows-payload.tar.gz', 'setup.nsi', 'pack.sh']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify runtime and build tools
+        run: |
+          tar xzf windows-payload.tar.gz
+          cd build
+          curl -fLsS --retry 3 https://github.com/electron/electron/releases/download/v45.8.2/electron-v45.8.2-win32-x64.zip -o win.zip
+          echo '995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3  win.zip' | sha256sum -c -
+          unzip -q win.zip -d win
+          mv win/electron.exe win/TalhaHub.exe
+          rm win/resources/default_app.asar
+          for p in nsis_3.11-1_amd64 nsis-common_3.11-1_all; do
+            curl -fLsS --retry 3 "https://deb.debian.org/debian/pool/main/n/nsis/$p.deb" -o "$p.deb"
+          done
+          echo '103a3284c1a5356efa0aba90fdfc391c3cde8e7df8726377cef0f98471584047  nsis-common_3.11-1_all.deb' | sha256sum -c -
+          echo 'e6eb6ffb70f0df09e95dedb2d2cf55ad3c2679f7c2ae357d0c00cc4c83178690  nsis_3.11-1_amd64.deb' | sha256sum -c -
+          for f in *.deb; do dpkg-deb -x "$f" .; done
+      - name: Build and check extracted files
+        run: |
+          bash pack.sh
+          exe=Talha_Streaming_Hub_PC_1.2.6_Setup.exe
+          7z x -y -obuild/verify "$exe"
+          (cd build/verify && sha256sum -c ../../payload.sha256)
+          sha256sum "$exe" | tee SHA256SUMS.txt
+      - name: Publish installer and verify download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          exe=Talha_Streaming_Hub_PC_1.2.6_Setup.exe
+          gh release create v1.2.6 "$exe" SHA256SUMS.txt --target "$GITHUB_SHA" --title "Talha Streaming Hub PC v1.2.6" --notes "Windows 10/11 x64. Download the Setup.exe asset. Unsigned build. Internet required. Windows installation and live playback remain untested." --latest
+          gh release download v1.2.6 -p "$exe" -D build/download
+          cmp "$exe" "build/download/$exe"
